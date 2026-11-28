@@ -50,8 +50,34 @@ describe("Proxy to the routine service", () => {
   });
 
   it("paths that are not in the routing table -> 404", async () => {
-    await request(app).get("/api/sessions").set("authorization", `Bearer ${token}`).expect(404);
+    await request(app).get("/api/audit").set("authorization", `Bearer ${token}`).expect(404);
     await request(app).get("/api/routinesX").set("authorization", `Bearer ${token}`).expect(404);
+  });
+
+  it("session paths go to the session service once SESSION_URL is set, not before", async () => {
+    await request(app)
+      .get("/api/sessions/active")
+      .set("authorization", `Bearer ${token}`)
+      .expect(404);
+    const withSession = createApp(
+      testConfig({
+        routine: `http://127.0.0.1:${fakeService.address().port}`,
+        session: `http://127.0.0.1:${fakeService.address().port}`,
+      }),
+    );
+    received = undefined;
+    await request(withSession)
+      .post("/api/sessions/s1/sets")
+      .set("authorization", `Bearer ${token}`)
+      .send({ weightKg: 120, reps: 8 })
+      .expect(201);
+    expect(received.path).toBe("/sessions/s1/sets");
+    expect(received.body).toEqual({ weightKg: 120, reps: 8 });
+    expect(received.headers["x-user-id"]).toBe("google-123");
+    await request(withSession)
+      .get("/api/progress/prs")
+      .set("authorization", `Bearer ${token}`)
+      .expect(201);
   });
 
   it("service down -> 503 SERVICE_UNAVAILABLE", async () => {

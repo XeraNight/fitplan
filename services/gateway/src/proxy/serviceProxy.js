@@ -1,14 +1,19 @@
 import { createProxyMiddleware } from "http-proxy-middleware";
 
 // Routing table (Technical Design §5.2). It grows each sprint:
-// Sprint 2 adds session (/sessions, /progress, /analytics), Sprint 3 adds audit (/audit).
-export const ROUTES = [{ service: "routine", prefixes: ["/exercises", "/routines"] }];
+// Sprint 2 adds the session service, Sprint 3 adds /analytics and the audit service (/audit).
+export const ROUTES = [
+  { service: "routine", prefixes: ["/exercises", "/routines"] },
+  { service: "session", prefixes: ["/sessions", "/progress"] },
+];
 
 // A service that has to start first answers within seconds; after 30 s the gateway gives up (503).
 const TIMEOUT_MS = 30_000;
 
 export function buildProxies(config) {
-  return ROUTES.flatMap(({ service, prefixes }) => {
+  // a service without a URL is not routed yet (its paths answer 404 until it is deployed)
+  const routes = ROUTES.filter(({ service }) => config.services[service]);
+  return routes.flatMap(({ service, prefixes }) => {
     const proxy = createProxyMiddleware({
       target: config.services[service],
       changeOrigin: true,
