@@ -1,0 +1,10 @@
+.input {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.log {
+  min-height: 56px;
+  font-size: var(--fs-h3);
+}

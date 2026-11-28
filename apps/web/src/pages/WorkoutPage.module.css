@@ -1,0 +1,11 @@
+.page {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 0 var(--space-4) var(--space-6);
+}
+
+@media (min-width: 900px) {
+  .page {
+    padding-top: var(--space-4);
+  }
+}

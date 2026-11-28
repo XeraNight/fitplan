@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatDuration, formatKg, formatRest } from "./format.js";
+import {
+  formatClock,
+  formatDate,
+  formatDuration,
+  formatKg,
+  formatRest,
+  formatWeek,
+} from "./format.js";
 
 describe("format", () => {
   it("formatDuration", () => {
@@ -20,5 +27,17 @@ describe("format", () => {
 
   it("formatDate", () => {
     expect(formatDate("2026-11-02T07:12:00")).toBe("Mon 2 Nov");
+  });
+
+  it("formatClock", () => {
+    expect(formatClock(23 * 60 + 41)).toBe("00:23:41");
+    expect(formatClock(3725)).toBe("01:02:05");
+  });
+
+  it("formatWeek groups by week, starting on Monday", () => {
+    const now = new Date(2026, 10, 25); // Wed 25 Nov
+    expect(formatWeek(new Date(2026, 10, 23), now)).toBe("This week");
+    expect(formatWeek(new Date(2026, 10, 22), now)).toBe("Last week");
+    expect(formatWeek(new Date(2026, 10, 12), now)).toBe("Week of 9 Nov");
   });
 });

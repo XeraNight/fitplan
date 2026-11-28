@@ -12,6 +12,14 @@ const MESSAGES = {
   ROUTINE_NOT_FOUND: "This routine does not exist (or it is not yours).",
   EXERCISE_NOT_FOUND: "This exercise does not exist.",
   VALIDATION_FAILED: "Some values are not valid. Check the routine name and the numbers.",
+  ACTIVE_SESSION_EXISTS: "You already have an unfinished workout. Continue or finish it first.",
+  SESSION_NOT_ACTIVE: "This workout is already finished.",
+  SESSION_NOT_FOUND: "This workout does not exist (or it is not yours).",
+  SET_WEIGHT_OUT_OF_RANGE: "Weight must be more than 0 and less than 500 kg.",
+  SET_WEIGHT_NOT_WHOLE_KG: "Use whole kilograms.",
+  SET_REPS_INVALID: "Reps must be a whole number from 1 to 100.",
+  SET_EXERCISE_NOT_IN_PLAN: "This exercise is not part of the workout.",
+  ROUTINE_SERVICE_UNAVAILABLE: "The routine could not be loaded right now. Please try again.",
 };
 
 export function errorMessage(error) {

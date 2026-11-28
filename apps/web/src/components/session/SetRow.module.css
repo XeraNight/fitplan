@@ -1,0 +1,34 @@
+.row {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+}
+
+.row b {
+  font-size: var(--fs-h3);
+  font-weight: 600;
+}
+
+.pr {
+  background: rgba(245, 158, 11, 0.12);
+}
+
+.number {
+  color: var(--text-secondary);
+  font-size: var(--fs-caption);
+  font-weight: 700;
+  text-align: center;
+}
+
+.ok {
+  color: var(--success-emerald);
+  font-weight: 700;
+}
+
+.saving {
+  color: var(--text-secondary);
+}

@@ -1,0 +1,33 @@
+.block {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  margin-bottom: var(--space-3);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.muted {
+  opacity: 0.7;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--touch);
+  text-align: left;
+}
+
+.head h2 {
+  font-size: var(--fs-h3);
+  font-weight: 700;
+}
+
+.meta {
+  color: var(--text-secondary);
+  font-size: 13px;
+  white-space: nowrap;
+}

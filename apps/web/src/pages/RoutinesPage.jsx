@@ -8,6 +8,8 @@ import ErrorMessage from "../components/ui/ErrorMessage.jsx";
 import Modal from "../components/ui/Modal.jsx";
 import Spinner from "../components/ui/Spinner.jsx";
 import SuccessMessage from "../components/ui/SuccessMessage.jsx";
+import UnfinishedSessionBanner from "../components/session/UnfinishedSessionBanner.jsx";
+import { useActiveSession } from "../hooks/useActiveSession.js";
 import { useRoutines } from "../hooks/useRoutines.js";
 import styles from "./RoutinesPage.module.css";
 
@@ -19,6 +21,11 @@ export default function RoutinesPage() {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState(null);
   const [notice, setNotice] = useState(location.state?.notice ?? null);
+  const active = useActiveSession();
+  const [startingId, setStartingId] = useState(null);
+  const [startError, setStartError] = useState(null);
+  const [discarding, setDiscarding] = useState(false);
+  const [discardBusy, setDiscardBusy] = useState(false);
   const clearNotice = useCallback(() => setNotice(null), []);
 
   // The editor sends its confirmation in the history entry: remove it there,
@@ -28,6 +35,34 @@ export default function RoutinesPage() {
   }, [location, navigate]);
 
   const create = () => navigate("/routines/new");
+
+  // R-3: a second workout cannot start; the server answers 409 and the banner offers the open one.
+  const startWorkout = async (routine) => {
+    setStartingId(routine._id);
+    setStartError(null);
+    try {
+      await active.start(routine._id);
+      navigate("/workout");
+    } catch (err) {
+      setStartError(err);
+      if (err.code === "ACTIVE_SESSION_EXISTS") active.reload();
+      setStartingId(null);
+    }
+  };
+
+  const confirmDiscard = async () => {
+    setDiscardBusy(true);
+    try {
+      await active.discard();
+      setStartError(null);
+      setNotice("Workout discarded");
+      setDiscarding(false);
+    } catch (err) {
+      setStartError(err);
+    } finally {
+      setDiscardBusy(false);
+    }
+  };
 
   const confirmDelete = async () => {
     setDeleting(true);
@@ -55,6 +90,15 @@ export default function RoutinesPage() {
       }
     >
       <SuccessMessage message={notice} onClose={clearNotice} />
+      {active.session && (
+        <UnfinishedSessionBanner
+          session={active.session}
+          onContinue={() => navigate("/workout")}
+          onFinish={() => navigate("/workout", { state: { finish: true } })}
+          onDiscard={() => setDiscarding(true)}
+        />
+      )}
+      <ErrorMessage error={startError} />
       <ErrorMessage error={error} onRetry={reload} />
       {loading && routines.length === 0 && <Spinner />}
       {!loading && !error && routines.length === 0 && (
@@ -65,7 +109,13 @@ export default function RoutinesPage() {
         />
       )}
       {routines.map((routine) => (
-        <RoutineCard key={routine._id} routine={routine} onDelete={setToDelete} />
+        <RoutineCard
+          key={routine._id}
+          routine={routine}
+          onDelete={setToDelete}
+          onStart={startWorkout}
+          starting={startingId === routine._id}
+        />
       ))}
 
       {toDelete && (
@@ -87,6 +137,27 @@ export default function RoutinesPage() {
             <b>{toDelete.name}</b> will be deleted. This cannot be undone.
           </p>
           <ErrorMessage error={deleteError} />
+        </Modal>
+      )}
+      {discarding && active.session && (
+        <Modal
+          title="Discard workout?"
+          onClose={() => setDiscarding(false)}
+          footer={
+            <>
+              <Button variant="danger" full loading={discardBusy} onClick={confirmDiscard}>
+                Discard workout
+              </Button>
+              <Button variant="secondary" full onClick={() => setDiscarding(false)}>
+                Keep it
+              </Button>
+            </>
+          }
+        >
+          <p className={styles.confirm}>
+            <b>{active.session.routineName}</b> and its {active.session.sets.length} logged sets
+            will not be saved.
+          </p>
         </Modal>
       )}
     </AppShell>
