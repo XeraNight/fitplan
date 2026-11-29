@@ -7,9 +7,11 @@ const DEFAULT_WEIGHT = 20; // an empty barbell, used only for the very first set
 
 // One exercise of the workout. The open block shows the logged sets and the input;
 // the others show only how many sets are done. Tapping a block opens it.
+// The routine's number of sets is also the limit: when they are logged, the input disappears.
 export default function ExerciseBlock({ item, sets, pending, open, onOpen, onLog, error }) {
   const last = sets.at(-1);
   const done = sets.length + pending.length;
+  const complete = done >= item.targetSets;
   const target = `${item.targetSets} × ${item.repMin === item.repMax ? item.repMin : `${item.repMin}–${item.repMax}`}`;
 
   return (
@@ -39,13 +41,17 @@ export default function ExerciseBlock({ item, sets, pending, open, onOpen, onLog
             />
           ))}
           <ErrorMessage error={error} />
-          <SetInput
-            key={`${item.exerciseId}-${sets.length}`}
-            initialWeight={last?.weightKg ?? DEFAULT_WEIGHT}
-            initialReps={last?.reps ?? item.repMin}
-            setNumber={done + 1}
-            onLog={onLog}
-          />
+          {complete ? (
+            <p className={styles.complete}>All {item.targetSets} sets done</p>
+          ) : (
+            <SetInput
+              key={`${item.exerciseId}-${sets.length}`}
+              initialWeight={last?.weightKg ?? DEFAULT_WEIGHT}
+              initialReps={last?.reps ?? item.repMin}
+              setNumber={done + 1}
+              onLog={onLog}
+            />
+          )}
         </>
       )}
     </section>

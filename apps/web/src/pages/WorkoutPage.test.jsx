@@ -6,6 +6,7 @@ import * as sessionsApi from "../api/sessionsApi.js";
 import WorkoutPage from "./WorkoutPage.jsx";
 
 vi.mock("../api/sessionsApi.js");
+vi.mock("../context/AuthContext.jsx", () => ({ useAuth: () => ({ user: null, logout: vi.fn() }) }));
 
 const bench = {
   exerciseId: "e1",
@@ -78,9 +79,38 @@ describe("WorkoutPage (US2)", () => {
     expect(sessionsApi.finishSession).toHaveBeenCalledWith("s1");
   });
 
-  it("without an active workout the user goes back to the routines", async () => {
+  it("the routine's number of sets is the limit: then the input disappears and Finish is offered", async () => {
+    sessionsApi.getActiveSession.mockResolvedValue(
+      active(
+        [1, 2].map((n) => ({
+          _id: `x${n}`,
+          exerciseId: "e1",
+          setNumber: n,
+          weightKg: 100,
+          reps: 8,
+        })),
+      ),
+    );
+    sessionsApi.logSet.mockResolvedValue({
+      isPR: false,
+      set: { _id: "x3", exerciseId: "e1", setNumber: 3, weightKg: 100, reps: 8, isPR: false },
+    });
+    renderWorkout();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Log set 3" }));
+    expect(await screen.findByText("All planned sets are logged.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Log set/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Barbell Squat/ }));
+    expect(screen.getByText("All 3 sets done")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Log set/ })).not.toBeInTheDocument();
+  });
+
+  it("without an active workout the Workout tab shows the way to the routines", async () => {
     sessionsApi.getActiveSession.mockResolvedValue(null);
     renderWorkout();
+    expect(await screen.findByText("No workout in progress")).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Main" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Choose a routine" }));
     expect(await screen.findByText("Routines page")).toBeInTheDocument();
   });
 });

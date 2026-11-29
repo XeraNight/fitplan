@@ -1,8 +1,11 @@
 import { useState } from "react";
-import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import AppShell from "../components/layout/AppShell.jsx";
 import ExerciseBlock from "../components/session/ExerciseBlock.jsx";
 import FinishDialog from "../components/session/FinishDialog.jsx";
 import SessionHeader from "../components/session/SessionHeader.jsx";
+import Button from "../components/ui/Button.jsx";
+import EmptyState from "../components/ui/EmptyState.jsx";
 import ErrorMessage from "../components/ui/ErrorMessage.jsx";
 import Spinner from "../components/ui/Spinner.jsx";
 import { useActiveSession } from "../hooks/useActiveSession.js";
@@ -11,7 +14,8 @@ import styles from "./WorkoutPage.module.css";
 const same = (a, b) => String(a) === String(b);
 
 // The active workout (US2): one block per exercise of the plan, the open block logs sets.
-// Without an active workout there is nothing to show, so the user goes back to the routines.
+// A running workout is shown without the tab bar (focus mode). Without one, the Workout tab
+// shows the normal frame with a way to the routines, where a workout is started.
 export default function WorkoutPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -22,28 +26,33 @@ export default function WorkoutPage() {
 
   if (!session) {
     if (loading) return <Spinner />;
-    if (error) {
-      return (
-        <main className={styles.page}>
+    return (
+      <AppShell title="Workout">
+        {error ? (
           <ErrorMessage error={error} onRetry={reload} />
-        </main>
-      );
-    }
-    return <Navigate to="/routines" replace />;
+        ) : (
+          <EmptyState
+            title="No workout in progress"
+            text="Start a workout from one of your routines."
+            action={<Button onClick={() => navigate("/routines")}>Choose a routine</Button>}
+          />
+        )}
+      </AppShell>
+    );
   }
 
   const setsOf = (item) => session.sets.filter((s) => same(s.exerciseId, item.exerciseId));
   const pendingOf = (item) => pending.filter((p) => same(p.exerciseId, item.exerciseId));
-  // the open block: the one the user tapped, otherwise the first exercise that is not done yet
-  const current =
-    openId ??
-    (
-      session.plan.find((item) => setsOf(item).length + pendingOf(item).length < item.targetSets) ??
-      session.plan.at(-1)
-    )?.exerciseId;
+  const doneOf = (item) => setsOf(item).length + pendingOf(item).length;
+  // the open block: the one the user tapped, otherwise the first exercise that is not done yet;
+  // when every exercise has its sets, no block opens by itself and Finish is offered
+  const nextUndone = session.plan.find((item) => doneOf(item) < item.targetSets);
+  const current = openId ?? nextUndone?.exerciseId;
 
   const log = async (item, weightKg, reps) => {
     setLogError(null);
+    // the last planned set of a block opened by hand: the next exercise opens by itself
+    if (doneOf(item) + 1 >= item.targetSets) setOpenId(null);
     try {
       await logSet(item.exerciseId, weightKg, reps);
     } catch (err) {
@@ -80,6 +89,14 @@ export default function WorkoutPage() {
           error={logError && same(logError.exerciseId, item.exerciseId) ? logError.err : null}
         />
       ))}
+      {!nextUndone && (
+        <section className={styles.allDone}>
+          <p>All planned sets are logged.</p>
+          <Button full onClick={() => setFinishing(true)}>
+            Finish workout
+          </Button>
+        </section>
+      )}
       {finishing && (
         <FinishDialog
           session={session}

@@ -9,3 +9,16 @@
     padding-top: var(--space-4);
   }
 }
+
+.allDone {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-3);
+  text-align: center;
+  border: 1px dashed var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.allDone p {
+  color: var(--text-secondary);
+}

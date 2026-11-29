@@ -1,4 +1,4 @@
-import { NavLink, useLocation } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import styles from "./NavBar.module.css";
 
 const ICONS = {
@@ -14,6 +14,7 @@ const ICONS = {
 
 // Tabs grow per sprint (Technical Design §1.3): Sprint 2 adds Workout and History,
 // Sprint 3 adds Progress. A tab appears only when its page works.
+// A running workout is shown without the tab bar (focus mode): WorkoutPage then does not use AppShell.
 export const TABS = [
   { to: "/routines", label: "Routines", icon: "list" },
   { to: "/workout", label: "Workout", icon: "lift" },
@@ -21,9 +22,6 @@ export const TABS = [
 ];
 
 export default function NavBar() {
-  const { pathname } = useLocation();
-  if (pathname.startsWith("/workout")) return null; // focus mode during a workout
-
   return (
     <nav className={styles.nav} aria-label="Main">
       <span className={styles.brand}>

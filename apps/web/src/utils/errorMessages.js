@@ -19,6 +19,7 @@ const MESSAGES = {
   SET_WEIGHT_NOT_WHOLE_KG: "Use whole kilograms.",
   SET_REPS_INVALID: "Reps must be a whole number from 1 to 100.",
   SET_EXERCISE_NOT_IN_PLAN: "This exercise is not part of the workout.",
+  SET_LIMIT_REACHED: "All planned sets of this exercise are logged.",
   ROUTINE_SERVICE_UNAVAILABLE: "The routine could not be loaded right now. Please try again.",
 };
 

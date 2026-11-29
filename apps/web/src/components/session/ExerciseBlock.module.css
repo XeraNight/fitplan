@@ -31,3 +31,10 @@
   font-size: 13px;
   white-space: nowrap;
 }
+
+.complete {
+  padding: var(--space-2) 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+  text-align: center;
+}
