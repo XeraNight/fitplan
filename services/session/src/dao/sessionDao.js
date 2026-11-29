@@ -16,10 +16,14 @@ export function getByIdForUser(userId, id) {
   return WorkoutSession.findOne({ _id: id, userId }).lean();
 }
 
-// Adds a set only if the workout is still active; returns the updated workout or null.
-export function pushSet(userId, sessionId, set) {
+// Adds a set only if the workout is still active and the exercise has fewer than maxSets sets;
+// both conditions are checked by MongoDB in the same atomic update. Returns the workout or null.
+export function pushSet(userId, sessionId, set, maxSets) {
+  const setsOfExercise = {
+    $size: { $filter: { input: "$sets", cond: { $eq: ["$$this.exerciseId", set.exerciseId] } } },
+  };
   return WorkoutSession.findOneAndUpdate(
-    { _id: sessionId, userId, status: ACTIVE },
+    { _id: sessionId, userId, status: ACTIVE, $expr: { $lt: [setsOfExercise, maxSets] } },
     { $push: { sets: set } },
     { new: true, runValidators: true },
   ).lean();

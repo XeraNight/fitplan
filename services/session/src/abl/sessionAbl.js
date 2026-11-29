@@ -5,8 +5,8 @@ import * as routineClient from "../clients/routineClient.js";
 import * as prAbl from "./prAbl.js";
 import { MAX_WEIGHT_KG, MIN_WEIGHT_KG } from "../models/WorkoutSession.js";
 
-// All rules of a workout live in this file: R-3 (one active workout), R-2 (weight) and the
-// order start → log sets → finish or discard. R-4 is in prAbl.js.
+// All rules of a workout live in this file: R-3 (one active workout), R-2 (weight), the set limit
+// of the plan and the order start → log sets → finish or discard. R-4 is in prAbl.js.
 const audit = createAuditClient({
   url: process.env.AUDIT_URL,
   key: process.env.INTERNAL_KEY,
@@ -64,6 +64,9 @@ export async function logSet(userId, sessionId, dto = {}) {
   const item = session.plan.find((p) => String(p.exerciseId) === String(dto.exerciseId));
   if (!item)
     throw badRequest("SET_EXERCISE_NOT_IN_PLAN", "This exercise is not part of the workout.");
+  // the plan is also the limit: an exercise takes exactly as many sets as the routine says
+  const logged = session.sets.filter((s) => String(s.exerciseId) === String(item.exerciseId));
+  if (logged.length >= item.targetSets) throw limitReached(item);
 
   const { weightKg, reps } = dto;
   // R-2: 0 kg < weight < 500 kg, whole kilograms
@@ -84,8 +87,7 @@ export async function logSet(userId, sessionId, dto = {}) {
   }
 
   const at = new Date();
-  const setNumber =
-    session.sets.filter((s) => String(s.exerciseId) === String(item.exerciseId)).length + 1;
+  const setNumber = logged.length + 1;
   const { isPR } = await prAbl.evaluateSet({
     userId,
     exerciseId: item.exerciseId,
@@ -94,16 +96,25 @@ export async function logSet(userId, sessionId, dto = {}) {
     weightKg,
     at,
   });
-  const updated = await sessionDao.pushSet(userId, session._id, {
-    exerciseId: item.exerciseId,
-    exerciseName: item.exerciseName,
-    setNumber,
-    weightKg,
-    reps,
-    isPR,
-    loggedAt: at,
-  });
-  if (!updated) throw notActive(); // finished or discarded in the meantime
+  const updated = await sessionDao.pushSet(
+    userId,
+    session._id,
+    {
+      exerciseId: item.exerciseId,
+      exerciseName: item.exerciseName,
+      setNumber,
+      weightKg,
+      reps,
+      isPR,
+      loggedAt: at,
+    },
+    item.targetSets,
+  );
+  if (!updated) {
+    // in the meantime the workout was finished or discarded, or another request took the last set
+    const now = await sessionDao.getByIdForUser(userId, session._id);
+    throw now?.status === "active" ? limitReached(item) : notActive();
+  }
 
   const set = updated.sets.at(-1);
   sendAudit("SET_LOGGED", userId, updated, { exerciseName: item.exerciseName, weightKg, reps });
@@ -148,6 +159,14 @@ function activeExists(active) {
   return conflict("ACTIVE_SESSION_EXISTS", "You already have an unfinished workout.", {
     sessionId: active ? String(active._id) : undefined,
   });
+}
+
+function limitReached(item) {
+  return badRequest(
+    "SET_LIMIT_REACHED",
+    `All ${item.targetSets} planned sets of this exercise are logged.`,
+    { targetSets: item.targetSets },
+  );
 }
 
 function notActive() {

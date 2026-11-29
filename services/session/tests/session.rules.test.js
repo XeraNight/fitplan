@@ -104,6 +104,29 @@ describe("logSet (R-2: 0 < weight < 500 kg, whole kg)", () => {
     expect(set.setNumber).toBe(2);
   });
 
+  it("the plan is the limit: a 4th set of a 3-set exercise -> 400 SET_LIMIT_REACHED", async () => {
+    for (const weightKg of [40, 42, 44]) await log(session, weightKg, 8, press);
+    await expect(log(session, 46, 8, press)).rejects.toMatchObject({
+      status: 400,
+      code: "SET_LIMIT_REACHED",
+      details: { targetSets: 3 },
+    });
+    await expect(log(session, 80)).resolves.toMatchObject({ set: { setNumber: 1 } }); // other exercise
+  });
+
+  it("two sets for the last free slot at the same moment: only one is saved", async () => {
+    await log(session, 40, 8, press);
+    await log(session, 42, 8, press);
+    const results = await Promise.allSettled([
+      log(session, 44, 8, press),
+      log(session, 45, 8, press),
+    ]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect(results.find((r) => r.status === "rejected").reason.code).toBe("SET_LIMIT_REACHED");
+    const saved = await sessionAbl.getActive("alex");
+    expect(saved.sets.filter((s) => String(s.exerciseId) === press.exerciseId)).toHaveLength(3);
+  });
+
   it("a finished workout accepts no more sets -> 409 SESSION_NOT_ACTIVE", async () => {
     await log(session, 80);
     await sessionAbl.finish("alex", String(session._id));
