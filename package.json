@@ -11,7 +11,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "concurrently -n gateway,routine,web -c blue,green,magenta \"npm run dev -w @fitplan/gateway\" \"npm run dev -w @fitplan/routine\" \"npm run dev -w @fitplan/web\"",
+    "dev": "concurrently -n gateway,routine,session,web -c blue,green,yellow,magenta \"npm run dev -w @fitplan/gateway\" \"npm run dev -w @fitplan/routine\" \"npm run dev -w @fitplan/session\" \"npm run dev -w @fitplan/web\"",
     "test": "npm run test --workspaces --if-present",
     "lint": "eslint .",
     "format": "prettier --write .",

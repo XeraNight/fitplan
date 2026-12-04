@@ -6,11 +6,11 @@ BPMI semester project, Unicorn University (Jakub Kalina, Ran Regev, Vitalik Holo
 ## Structure
 
 ```
-apps/web           React SPA (Vercel): Google sign-in, workout routines
+apps/web           React SPA (Vercel): Google sign-in, routines, live workout, history
 services/gateway   API gateway (Vercel): Google login -> own JWT, rate limits, proxy to services
 services/routine   Routine Service (Vercel): exercise catalog + workout templates (fitplan_routine)
-services/session   Session Service: data layer for workouts, sets, personal records (fitplan_session)
-services/audit     Audit Log Service: data layer for the immutable event log (fitplan_audit)
+services/session   Session Service (Vercel): workouts, sets, personal records, history (fitplan_session)
+services/audit     Audit Log Service: data layer for the immutable event log (fitplan_audit), server in Sprint 3
 packages/shared    errors, error handler, internal auth, audit client, health route
 ```
 
@@ -22,7 +22,7 @@ Features are added sprint by sprint; a page, tab or endpoint appears only when i
 nvm use                                # Node 24
 npm install                            # all workspaces at once
 npm test                               # tests use an in-memory MongoDB, never Atlas
-npm run dev                            # gateway :3000, routine :3001, web :5173
+npm run dev                            # gateway :3000, routine :3001, session :3002, web :5173
 ```
 
 Every package with a server has a `.env.example`; copy it to `.env` and fill in the values.
@@ -31,7 +31,7 @@ creates the indexes on Atlas. Secrets live only in `.env` files, which are never
 
 ## Deployment
 
-Every part is its own Vercel project, deployed from `main`: `apps/web`, `services/gateway` and
-`services/routine` (Root Directory). A service runs as a Vercel function in Frankfurt (`fra1`):
+Every part is its own Vercel project, deployed from `main`: `apps/web`, `services/gateway`,
+`services/routine` and `services/session` (Root Directory). A service runs as a Vercel function in Frankfurt (`fra1`):
 `api/index.js` exports the Express app and `vercel.json` sends every path to it. Environment
 variables are set in each Vercel project, never in Git.
