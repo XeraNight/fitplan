@@ -79,6 +79,23 @@ describe("WorkoutPage (US2)", () => {
     expect(sessionsApi.finishSession).toHaveBeenCalledWith("s1");
   });
 
+  it("a workout without sets is not saved: the dialog offers only Keep training and Discard (D-12)", async () => {
+    sessionsApi.getActiveSession.mockResolvedValue(active());
+    sessionsApi.discardSession.mockResolvedValue({ _id: "s1", status: "discarded" });
+    renderWorkout();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Finish" }));
+    const dialog = screen.getByRole("dialog", { name: "Finish workout?" });
+    expect(
+      within(dialog).queryByRole("button", { name: "Finish and save" }),
+    ).not.toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Keep training" })).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Discard workout" }));
+    expect(await screen.findByText("Routines page")).toBeInTheDocument();
+    expect(sessionsApi.discardSession).toHaveBeenCalledWith("s1");
+    expect(sessionsApi.finishSession).not.toHaveBeenCalled();
+  });
+
   it("the routine's number of sets is the limit: then the input disappears and Finish is offered", async () => {
     sessionsApi.getActiveSession.mockResolvedValue(
       active(

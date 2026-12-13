@@ -14,6 +14,7 @@ const MESSAGES = {
   VALIDATION_FAILED: "Some values are not valid. Check the routine name and the numbers.",
   ACTIVE_SESSION_EXISTS: "You already have an unfinished workout. Continue or finish it first.",
   SESSION_NOT_ACTIVE: "This workout is already finished.",
+  SESSION_EMPTY: "A workout without sets cannot be saved. Discard it instead.",
   SESSION_NOT_FOUND: "This workout does not exist (or it is not yours).",
   SET_WEIGHT_OUT_OF_RANGE: "Weight must be more than 0 and less than 500 kg.",
   SET_WEIGHT_NOT_WHOLE_KG: "Use whole kilograms.",

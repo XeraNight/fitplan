@@ -126,6 +126,10 @@ export async function logSet(userId, sessionId, dto = {}) {
 export async function finish(userId, sessionId) {
   const session = await getOwn(userId, sessionId);
   if (session.status !== "active") throw notActive();
+  // no empty workout in the history (Technical Design §8.6); sets are never removed, so a set
+  // that arrives at the same moment can only make the workout non-empty
+  if (session.sets.length === 0)
+    throw conflict("SESSION_EMPTY", "A workout without sets cannot be saved. Discard it instead.");
   const endTime = new Date();
   const updated = await sessionDao.complete(userId, session._id, {
     endTime,

@@ -6,6 +6,7 @@ import Modal from "../ui/Modal.jsx";
 import styles from "./FinishDialog.module.css";
 
 // Summary before saving. Discard is possible, but asks once more and is shown in red.
+// A workout without sets cannot be saved (Technical Design §8.6): then only Keep training or Discard.
 export default function FinishDialog({ session, onFinish, onDiscard, onClose }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -45,6 +46,30 @@ export default function FinishDialog({ session, onFinish, onDiscard, onClose }) 
       >
         <p className={styles.text}>
           The {sets.length} logged sets will not be saved. This cannot be undone.
+        </p>
+        <ErrorMessage error={error} />
+      </Modal>
+    );
+  }
+
+  if (sets.length === 0) {
+    return (
+      <Modal
+        title="Finish workout?"
+        onClose={onClose}
+        footer={
+          <>
+            <Button full onClick={onClose}>
+              Keep training
+            </Button>
+            <Button variant="danger-text" full loading={busy} onClick={() => run(onDiscard)}>
+              Discard workout
+            </Button>
+          </>
+        }
+      >
+        <p className={styles.text}>
+          No sets logged yet. A workout without sets is not saved: keep training, or discard it.
         </p>
         <ErrorMessage error={error} />
       </Modal>

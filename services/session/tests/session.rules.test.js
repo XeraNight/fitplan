@@ -159,4 +159,13 @@ describe("finish", () => {
     expect(done.durationSec).toBeGreaterThanOrEqual(0);
     expect(done.endTime).toBeTruthy();
   });
+
+  it("a workout without sets -> 409 SESSION_EMPTY, the workout stays active (§8.6)", async () => {
+    const session = await sessionAbl.start("alex", pushDay._id);
+    await expect(sessionAbl.finish("alex", String(session._id))).rejects.toMatchObject({
+      status: 409,
+      code: "SESSION_EMPTY",
+    });
+    expect((await sessionAbl.getActive("alex")).status).toBe("active");
+  });
 });
