@@ -43,7 +43,12 @@ export default function ExercisePicker({ onPick, onClose }) {
         <ul className={styles.list}>
           {data?.map((exercise) => (
             <li key={exercise._id}>
-              <button type="button" className={styles.row} onClick={() => onPick(exercise)}>
+              <button
+                type="button"
+                className={styles.row}
+                onClick={() => onPick(exercise)}
+                aria-label={`Add ${exercise.name}, ${exercise.primaryMuscle}, ${exercise.equipment}`}
+              >
                 <span className={styles.text}>
                   <b>{exercise.name}</b>
                   <small>
