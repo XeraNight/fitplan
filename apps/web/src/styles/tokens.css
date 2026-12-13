@@ -21,7 +21,10 @@
   --text-secondary: #94a3b8;
   --text-placeholder: #64748b;
 
-  --font: "Inter", -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* the emoji fonts at the end draw emoji in names in colour, e.g. ☺ (manual test D-5) */
+  --font:
+    "Inter", -apple-system, "Segoe UI", Roboto, "Apple Color Emoji", "Segoe UI Emoji",
+    "Noto Color Emoji", sans-serif;
   --fs-h1: 28px;
   --fs-h2: 20px;
   --fs-h3: 16px;
