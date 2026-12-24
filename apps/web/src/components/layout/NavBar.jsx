@@ -10,15 +10,15 @@ const ICONS = {
       <path d="M12 8v4l3 2" />
     </>
   ),
+  chart: <path d="M4 18l5-6 4 3 7-9" />,
 };
 
-// Tabs grow per sprint (Technical Design §1.3): Sprint 2 adds Workout and History,
-// Sprint 3 adds Progress. A tab appears only when its page works.
 // A running workout is shown without the tab bar (focus mode): WorkoutPage then does not use AppShell.
 export const TABS = [
   { to: "/routines", label: "Routines", icon: "list" },
   { to: "/workout", label: "Workout", icon: "lift" },
   { to: "/history", label: "History", icon: "clock" },
+  { to: "/progress", label: "Progress", icon: "chart" },
 ];
 
 export default function NavBar() {

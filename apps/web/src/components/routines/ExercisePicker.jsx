@@ -1,11 +1,15 @@
 import { useState } from "react";
 import { useExercises } from "../../hooks/useExercises.js";
+import Chips from "../ui/Chips.jsx";
 import Modal from "../ui/Modal.jsx";
 import Spinner from "../ui/Spinner.jsx";
 import ErrorMessage from "../ui/ErrorMessage.jsx";
 import styles from "./ExercisePicker.module.css";
 
-const CATEGORIES = ["Chest", "Back", "Legs", "Shoulders", "Arms", "Core"];
+const CATEGORIES = [
+  ["", "All"],
+  ...["Chest", "Back", "Legs", "Shoulders", "Arms", "Core"].map((name) => [name, name]),
+];
 
 // Bottom sheet: search the catalog or filter by muscle group, add an exercise with one tap.
 export default function ExercisePicker({ onPick, onClose }) {
@@ -23,19 +27,7 @@ export default function ExercisePicker({ onPick, onClose }) {
         onChange={(event) => setQ(event.target.value)}
         aria-label="Search exercises"
       />
-      <div className={styles.chips} role="group" aria-label="Muscle group">
-        {["", ...CATEGORIES].map((c) => (
-          <button
-            key={c || "all"}
-            type="button"
-            className={`${styles.chip} ${category === c ? styles.on : ""}`}
-            aria-pressed={category === c}
-            onClick={() => setCategory(c)}
-          >
-            {c || "All"}
-          </button>
-        ))}
-      </div>
+      <Chips label="Muscle group" options={CATEGORIES} value={category} onChange={setCategory} />
       <ErrorMessage error={error} onRetry={reload} />
       {loading && !data ? (
         <Spinner />

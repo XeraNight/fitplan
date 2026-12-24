@@ -4,12 +4,12 @@ import LoginPage from "./pages/LoginPage.jsx";
 import RoutinesPage from "./pages/RoutinesPage.jsx";
 import RoutineEditorPage from "./pages/RoutineEditorPage.jsx";
 import WorkoutPage from "./pages/WorkoutPage.jsx";
+import ProgressPage from "./pages/ProgressPage.jsx";
 import HistoryPage from "./pages/HistoryPage.jsx";
 import SessionDetailPage from "./pages/SessionDetailPage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
 
-// All URLs of the app. It grows each sprint (Technical Design §1.3):
-// Sprint 2 added /workout and /history, Sprint 3 adds /progress.
+// All URLs of the app (Technical Design §4.2).
 export default function App() {
   return (
     <Routes>
@@ -22,6 +22,7 @@ export default function App() {
         <Route path="/workout" element={<WorkoutPage />} />
         <Route path="/history" element={<HistoryPage />} />
         <Route path="/history/:id" element={<SessionDetailPage />} />
+        <Route path="/progress" element={<ProgressPage />} />
       </Route>
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
