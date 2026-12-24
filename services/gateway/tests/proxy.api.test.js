@@ -91,10 +91,10 @@ describe("Proxy to the routine service", () => {
     expect(received.path).toBe("/sessions/s1/sets");
     expect(received.body).toEqual({ weightKg: 120, reps: 8 });
     expect(received.headers["x-user-id"]).toBe("google-123");
-    await request(withSession)
-      .get("/api/progress/prs")
-      .set("authorization", `Bearer ${token}`)
-      .expect(201);
+    for (const path of ["/api/progress/prs", "/api/analytics/exercises/e1"]) {
+      await request(withSession).get(path).set("authorization", `Bearer ${token}`).expect(201);
+      expect(received.path).toBe(path.replace("/api", ""));
+    }
   });
 
   it("service down -> 503 SERVICE_UNAVAILABLE", async () => {

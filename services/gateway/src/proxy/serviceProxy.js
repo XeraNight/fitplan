@@ -4,7 +4,7 @@ import { createProxyMiddleware } from "http-proxy-middleware";
 // own services may call it, so it is not in the table and a browser can never reach it.
 export const ROUTES = [
   { service: "routine", prefixes: ["/exercises", "/routines"] },
-  { service: "session", prefixes: ["/sessions", "/progress"] },
+  { service: "session", prefixes: ["/sessions", "/progress", "/analytics"] },
   { service: "audit", prefixes: ["/audit"] },
 ];
 
