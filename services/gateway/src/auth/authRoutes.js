@@ -8,5 +8,6 @@ export function authRoutes(config, audit) {
   const router = Router();
   router.post("/google", authLimiter, express.json({ limit: "10kb" }), controller.loginWithGoogle);
   router.get("/me", requireAuth(config), controller.me);
+  router.post("/logout", requireAuth(config), controller.logout);
   return router;
 }

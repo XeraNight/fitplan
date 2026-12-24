@@ -1,8 +1,9 @@
 import { badRequest } from "@fitplan/shared";
 import { verifyGoogleCredential } from "./googleVerifier.js";
 import { signToken } from "./jwt.js";
+import { revoke } from "./revokedTokens.js";
 
-// Login use case: Google ID token -> verified user -> our own JWT.
+// Login: Google ID token -> verified user -> our own JWT. Sign-out ends that JWT.
 export function createAuthController(config, audit) {
   return {
     async loginWithGoogle(req, res) {
@@ -24,6 +25,11 @@ export function createAuthController(config, audit) {
 
     me(req, res) {
       res.json({ user: req.user });
+    },
+
+    async logout(req, res) {
+      await revoke(config.mongoUri, req.token);
+      res.status(204).end();
     },
   };
 }

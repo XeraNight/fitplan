@@ -11,6 +11,7 @@ export function loadConfig(env = process.env) {
     googleClientId: env.GOOGLE_CLIENT_ID,
     corsOrigin: env.CORS_ORIGIN.split(",").map((origin) => origin.trim()),
     internalKey: env.INTERNAL_KEY,
+    mongoUri: env.MONGODB_URI ?? "", // empty = no list of signed-out tokens (auth/revokedTokens.js)
     services: Object.freeze({
       routine: env.ROUTINE_URL,
       session: env.SESSION_URL ?? "",

@@ -10,10 +10,17 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [ready, setReady] = useState(!getToken());
 
-  const logout = useCallback(() => {
+  const forget = useCallback(() => {
     clearToken();
     setUser(null);
   }, []);
+
+  // Sign out: the request leaves with the token, then the browser forgets it at once.
+  // Nobody waits for the answer, so signing out works also without a connection.
+  const logout = useCallback(() => {
+    authApi.logout().catch(() => {});
+    forget();
+  }, [forget]);
 
   const login = useCallback(async (credential) => {
     const { token, user: signedIn } = await authApi.loginWithGoogle(credential);
@@ -22,15 +29,15 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    setOnUnauthorized(logout);
+    setOnUnauthorized(forget); // the server refused the token, there is nothing to end
     if (!getToken()) return;
     // restore the user from a token saved by an earlier visit
     authApi
       .getMe()
       .then(({ user: restored }) => setUser(restored))
-      .catch(logout)
+      .catch(forget)
       .finally(() => setReady(true));
-  }, [logout]);
+  }, [forget]);
 
   const value = useMemo(() => ({ user, ready, login, logout }), [user, ready, login, logout]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

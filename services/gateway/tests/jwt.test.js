@@ -6,8 +6,23 @@ const SECRET = "test-secret-test-secret-test-secret-123";
 const user = { id: "google-123", name: "Alex", email: "alex@example.com", picture: "p.png" };
 
 describe("jwt", () => {
-  it("sign -> verify returns the same user", () => {
-    expect(verifyToken(signToken(user, SECRET), SECRET)).toEqual(user);
+  it("sign -> verify returns the same user and the id and expiry of the token", () => {
+    const verified = verifyToken(signToken(user, SECRET), SECRET);
+    expect(verified.user).toEqual(user);
+    const days = (verified.token.expiresAt - Date.now()) / (24 * 3600 * 1000);
+    expect(days).toBeCloseTo(7, 2);
+  });
+
+  it("every token has its own id", () => {
+    const ids = [1, 2].map(() => verifyToken(signToken(user, SECRET), SECRET).token.id);
+    expect(ids[0]).not.toBe(ids[1]);
+  });
+
+  it("a token without an id (issued before Sprint 3) -> TOKEN_INVALID", () => {
+    const old = jwt.sign({ name: "Alex" }, SECRET, { subject: "google-123", expiresIn: "7d" });
+    expect(() => verifyToken(old, SECRET)).toThrow(
+      expect.objectContaining({ status: 401, code: "TOKEN_INVALID" }),
+    );
   });
 
   it("expired token -> TOKEN_EXPIRED", () => {

@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { connectDb } from "../db.js";
 
 const WAKE_UP_TIMEOUT_MS = 20_000;
 
@@ -8,20 +9,25 @@ export function healthRoutes(config) {
   router.get("/", (req, res) => res.json({ status: "ok" }));
 
   // Warm-up: calls /health of every configured service in parallel, so they are started
-  // before the user's first real request.
+  // before the user's first real request. The gateway opens its own database connection too.
   router.get("/services", async (req, res) => {
-    const services = Object.entries(config.services).filter(([, url]) => url);
-    const results = await Promise.allSettled(
-      services.map(([, url]) =>
-        fetch(`${url}/health`, { signal: AbortSignal.timeout(WAKE_UP_TIMEOUT_MS) }),
-      ),
-    );
-    const body = { gateway: "ok" };
-    services.forEach(([name], i) => {
-      body[name] = results[i].status === "fulfilled" && results[i].value.ok ? "ok" : "down";
-    });
-    res.json(body);
+    const checks = { gateway: config.mongoUri ? connectDb(config.mongoUri) : null };
+    for (const [name, url] of Object.entries(config.services)) {
+      if (url) checks[name] = ping(url);
+    }
+    const results = await Promise.allSettled(Object.values(checks));
+    const names = Object.keys(checks);
+    const states = results.map(({ status }, i) => [
+      names[i],
+      status === "fulfilled" ? "ok" : "down",
+    ]);
+    res.json(Object.fromEntries(states));
   });
 
   return router;
+}
+
+async function ping(url) {
+  const res = await fetch(`${url}/health`, { signal: AbortSignal.timeout(WAKE_UP_TIMEOUT_MS) });
+  if (!res.ok) throw new Error(`${url} answered ${res.status}`);
 }
