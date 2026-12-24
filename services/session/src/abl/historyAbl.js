@@ -1,19 +1,14 @@
 import mongoose from "mongoose";
-import { notFound } from "@fitplan/shared";
+import { notFound, toInt } from "@fitplan/shared";
 import * as sessionDao from "../dao/sessionDao.js";
 
 // US4: the user's finished workouts, newest first, page by page.
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 50;
 
-const toInt = (value, fallback) => {
-  const n = Number.parseInt(value, 10);
-  return Number.isInteger(n) && n > 0 ? n : fallback;
-};
-
 export async function list(userId, { page, limit } = {}) {
   const p = toInt(page, 1);
-  const l = Math.min(toInt(limit, DEFAULT_LIMIT), MAX_LIMIT);
+  const l = toInt(limit, DEFAULT_LIMIT, MAX_LIMIT);
   const [sessions, total] = await Promise.all([
     sessionDao.listCompleted(userId, { page: p, limit: l }),
     sessionDao.countCompleted(userId),
