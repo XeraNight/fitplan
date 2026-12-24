@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Button from "../ui/Button.jsx";
 import ExercisePicker from "./ExercisePicker.jsx";
 import RoutineItemEditor from "./RoutineItemEditor.jsx";
@@ -15,11 +15,29 @@ const newItem = (exercise) => ({
   restSeconds: 90,
 });
 
+// what is sent to the server; the exercise names are only for the screen
+const toDto = (name, items) => ({
+  name: name.trim(),
+  exercises: items.map(({ exerciseId, targetSets, repMin, repMax, restSeconds }) => ({
+    exerciseId,
+    targetSets,
+    repMin,
+    repMax,
+    restSeconds,
+  })),
+});
+
 // Name + ordered list of exercises. Save is disabled with no exercises or no name.
-export default function RoutineBuilder({ initial, saving, onSave }) {
+// onChanged(true / false) says whether the routine differs from the one the editor started with.
+export default function RoutineBuilder({ initial, saving, onSave, onChanged }) {
   const [name, setName] = useState(initial?.name ?? "");
   const [items, setItems] = useState(initial?.exercises ?? []);
   const [picking, setPicking] = useState(false);
+
+  const current = toDto(name, items);
+  const [start] = useState(JSON.stringify(current));
+  const changed = JSON.stringify(current) !== start;
+  useEffect(() => onChanged(changed), [changed, onChanged]);
 
   const full = items.length >= MAX_EXERCISES;
   const canSave = name.trim().length > 0 && items.length > 0 && !saving;
@@ -39,16 +57,7 @@ export default function RoutineBuilder({ initial, saving, onSave }) {
   const submit = (event) => {
     event.preventDefault();
     if (!canSave) return;
-    onSave({
-      name: name.trim(),
-      exercises: items.map(({ exerciseId, targetSets, repMin, repMax, restSeconds }) => ({
-        exerciseId,
-        targetSets,
-        repMin,
-        repMax,
-        restSeconds,
-      })),
-    });
+    onSave(current);
   };
 
   return (

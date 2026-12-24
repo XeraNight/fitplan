@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { createMemoryRouter, Route, RouterProvider, Routes, useLocation } from "react-router-dom";
 import * as routinesApi from "../api/routinesApi.js";
 import * as sessionsApi from "../api/sessionsApi.js";
 import RoutineEditorPage from "./RoutineEditorPage.jsx";
@@ -24,17 +24,20 @@ function LocationState() {
   return <span data-testid="history-state">{JSON.stringify(useLocation().state)}</span>;
 }
 
-const renderAt = (url) =>
-  render(
-    <MemoryRouter initialEntries={[url]}>
-      <Routes>
-        <Route path="/routines" element={<RoutinesPage />} />
-        <Route path="/routines/new" element={<RoutineEditorPage />} />
-        <Route path="/routines/:id/edit" element={<RoutineEditorPage />} />
-      </Routes>
-      <LocationState />
-    </MemoryRouter>,
-  );
+const app = (
+  <>
+    <Routes>
+      <Route path="/routines" element={<RoutinesPage />} />
+      <Route path="/routines/new" element={<RoutineEditorPage />} />
+      <Route path="/routines/:id/edit" element={<RoutineEditorPage />} />
+    </Routes>
+    <LocationState />
+  </>
+);
+const renderAt = (url) => {
+  const router = createMemoryRouter([{ path: "*", element: app }], { initialEntries: [url] });
+  render(<RouterProvider router={router} />);
+};
 
 describe("confirmation after a routine change (US1)", () => {
   beforeEach(() => {

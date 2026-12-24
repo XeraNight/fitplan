@@ -14,21 +14,39 @@ const item = (i) => ({
 
 describe("RoutineBuilder (R-1 hints)", () => {
   it("save is disabled with 0 exercises", () => {
-    render(<RoutineBuilder initial={{ name: "Push Day", exercises: [] }} onSave={vi.fn()} />);
+    render(
+      <RoutineBuilder
+        initial={{ name: "Push Day", exercises: [] }}
+        onSave={vi.fn()}
+        onChanged={vi.fn()}
+      />,
+    );
     expect(screen.getByRole("button", { name: "Save routine" })).toBeDisabled();
     expect(screen.getByText("0 / 15")).toBeInTheDocument();
   });
 
   it("at 15 exercises the counter stops and Add is disabled", () => {
     const exercises = Array.from({ length: MAX_EXERCISES }, (_, i) => item(i + 1));
-    render(<RoutineBuilder initial={{ name: "Big Day", exercises }} onSave={vi.fn()} />);
+    render(
+      <RoutineBuilder
+        initial={{ name: "Big Day", exercises }}
+        onSave={vi.fn()}
+        onChanged={vi.fn()}
+      />,
+    );
     expect(screen.getByText("15 / 15")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Maximum 15 exercises" })).toBeDisabled();
   });
 
   it("saves name and exercises without the name snapshot", async () => {
     const onSave = vi.fn();
-    render(<RoutineBuilder initial={{ name: "Push Day", exercises: [item(1)] }} onSave={onSave} />);
+    render(
+      <RoutineBuilder
+        initial={{ name: "Push Day", exercises: [item(1)] }}
+        onSave={onSave}
+        onChanged={vi.fn()}
+      />,
+    );
     await userEvent.click(screen.getByRole("button", { name: "Save routine" }));
     expect(onSave).toHaveBeenCalledWith({
       name: "Push Day",
@@ -41,6 +59,7 @@ describe("RoutineBuilder (R-1 hints)", () => {
       <RoutineBuilder
         initial={{ name: "Push Day", exercises: [{ ...item(1), repMin: 12, repMax: 12 }] }}
         onSave={vi.fn()}
+        onChanged={vi.fn()}
       />,
     );
     await userEvent.click(screen.getByRole("button", { name: "Minimum reps plus 1" }));
