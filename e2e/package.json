@@ -1,0 +1,13 @@
+{
+  "name": "@fitplan/e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "e2e": "playwright test",
+    "stack": "node localStack.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "mongodb-memory-server": "^11.3.0"
+  }
+}

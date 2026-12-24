@@ -5,7 +5,8 @@
   "workspaces": [
     "apps/*",
     "services/*",
-    "packages/*"
+    "packages/*",
+    "e2e"
   ],
   "engines": {
     "node": ">=24"
@@ -13,6 +14,7 @@
   "scripts": {
     "dev": "concurrently -n gateway,routine,session,audit,web -c blue,green,yellow,cyan,magenta \"npm run dev -w @fitplan/gateway\" \"npm run dev -w @fitplan/routine\" \"npm run dev -w @fitplan/session\" \"npm run dev -w @fitplan/audit\" \"npm run dev -w @fitplan/web\"",
     "test": "npm run test --workspaces --if-present",
+    "test:e2e": "npm run e2e -w @fitplan/e2e",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
