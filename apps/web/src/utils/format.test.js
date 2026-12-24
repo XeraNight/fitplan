@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatClock,
   formatDate,
+  formatDay,
   formatDuration,
   formatKg,
   formatRest,
@@ -27,6 +28,10 @@ describe("format", () => {
 
   it("formatDate", () => {
     expect(formatDate("2026-11-02T07:12:00")).toBe("Mon 2 Nov");
+  });
+
+  it("formatDay", () => {
+    expect(formatDay("2026-11-02T07:12:00")).toBe("2 Nov");
   });
 
   it("formatClock", () => {

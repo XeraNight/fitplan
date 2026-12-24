@@ -9,6 +9,13 @@ export function formatDate(value) {
   return dateFormat.format(new Date(value)).replace(",", "");
 }
 
+const dayFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
+
+// "2 Nov" (chart and record cards)
+export function formatDay(value) {
+  return dayFormat.format(new Date(value));
+}
+
 // workout length: "58 min", "1 h 04 min"
 export function formatDuration(seconds) {
   const minutes = Math.round(seconds / 60);

@@ -1,0 +1,74 @@
+.detail {
+  display: grid;
+}
+
+.detail > b {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  font-size: var(--fs-number);
+  font-weight: 700;
+}
+
+.detail > span {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  max-width: 440px;
+  touch-action: pan-y; /* a finger along the chart chooses a workout, up and down still scrolls */
+  cursor: crosshair;
+}
+
+.grid {
+  stroke: var(--border-subtle);
+  stroke-width: 1;
+}
+
+.label {
+  fill: var(--text-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cursor {
+  stroke: var(--text-placeholder);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.line {
+  fill: none;
+  stroke: var(--accent-blue);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+/* the ring in the background colour separates a point from the line */
+.point {
+  fill: var(--accent-blue);
+  stroke: var(--bg-primary);
+  stroke-width: 2;
+}
+
+.pr {
+  fill: var(--pr-gold);
+  stroke: var(--bg-primary);
+  stroke-width: 2;
+}
+
+.selected {
+  stroke: var(--text-primary);
+}
+
+.few {
+  padding: var(--space-5) var(--space-4);
+  color: var(--text-secondary);
+  text-align: center;
+  border: 1px dashed var(--border-subtle);
+  border-radius: var(--radius-md);
+}
