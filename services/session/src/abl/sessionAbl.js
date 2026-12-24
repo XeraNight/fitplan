@@ -111,7 +111,9 @@ export async function logSet(userId, sessionId, dto = {}) {
     item.targetSets,
   );
   if (!updated) {
-    // in the meantime the workout was finished or discarded, or another request took the last set
+    // in the meantime the workout was finished or discarded, or another request took the last set:
+    // the set is not saved, so it must not leave a record either
+    await prAbl.recalculateRecords(userId, session._id);
     const now = await sessionDao.getByIdForUser(userId, session._id);
     throw now?.status === "active" ? limitReached(item) : notActive();
   }
@@ -146,6 +148,7 @@ export async function discard(userId, sessionId) {
   if (session.status !== "active") throw notActive();
   const updated = await sessionDao.discard(userId, session._id, new Date());
   if (!updated) throw notActive();
+  await prAbl.recalculateRecords(userId, session._id); // its records no longer count (R-4)
   sendAudit("SESSION_DISCARDED", userId, updated);
   return updated;
 }

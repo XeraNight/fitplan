@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import mongoose from "mongoose";
 import * as sessionAbl from "../src/abl/sessionAbl.js";
 import { getRoutine } from "../src/clients/routineClient.js";
+import { ProgressLog } from "../src/models/ProgressLog.js";
 import { bench, press, pushDay } from "./helpers.js";
 
 vi.mock("../src/clients/routineClient.js", () => ({ getRoutine: vi.fn() }));
@@ -167,5 +168,71 @@ describe("finish", () => {
       code: "SESSION_EMPTY",
     });
     expect((await sessionAbl.getActive("alex")).status).toBe("active");
+  });
+});
+
+// Manual test D-10: a discarded test workout with 499 kg blocked every later record.
+describe("a discarded workout does not count (R-4)", () => {
+  const start = () => sessionAbl.start("alex", pushDay._id);
+  const id = (session) => String(session._id);
+  const record = async (exercise = bench) =>
+    (await ProgressLog.findOne({ userId: "alex", exerciseId: exercise.exerciseId }).lean())
+      ?.maxWeightKg;
+
+  // one finished workout: bench 100 kg, press 50 kg
+  const finishFirstWorkout = async () => {
+    const session = await start();
+    await log(session, 100);
+    await log(session, 50, 8, press);
+    await sessionAbl.finish("alex", id(session));
+    return session;
+  };
+
+  it("discard takes the record back to the heaviest set of the other workouts", async () => {
+    const first = await finishFirstWorkout();
+    const wrong = await start();
+    expect((await log(wrong, 499)).isPR).toBe(true);
+    await sessionAbl.discard("alex", id(wrong));
+    const saved = await ProgressLog.findOne({ userId: "alex", exerciseId: bench.exerciseId });
+    expect(saved.maxWeightKg).toBe(100);
+    expect(id({ _id: saved.maxWeightSessionId })).toBe(id(first));
+
+    // 105 kg is a record again
+    expect((await log(await start(), 105)).isPR).toBe(true);
+  });
+
+  it("no other workout with the exercise: the next set is a baseline again, not a PR", async () => {
+    const only = await start();
+    await log(only, 300);
+    await sessionAbl.discard("alex", id(only));
+    expect(await record()).toBeUndefined();
+    expect((await log(await start(), 80)).isPR).toBe(false);
+    expect(await record()).toBe(80);
+  });
+
+  it("records that do not come from the discarded workout stay", async () => {
+    await finishFirstWorkout();
+    const second = await start();
+    await log(second, 90); // lighter: the bench record stays with the first workout
+    await log(second, 55, 8, press); // a new record that will not count
+    await sessionAbl.discard("alex", id(second));
+    expect(await record()).toBe(100);
+    expect(await record(press)).toBe(50);
+  });
+
+  it("a set refused at the last moment leaves no record", async () => {
+    await finishFirstWorkout();
+    const session = await start();
+    await log(session, 95);
+    // the workout is finished on another device right after the 120 kg raised the record
+    const updateOne = ProgressLog.updateOne.bind(ProgressLog);
+    vi.spyOn(ProgressLog, "updateOne").mockImplementationOnce(async (...args) => {
+      const result = await updateOne(...args);
+      await sessionAbl.finish("alex", id(session));
+      return result;
+    });
+    await expect(log(session, 120)).rejects.toMatchObject({ code: "SESSION_NOT_ACTIVE" });
+    vi.restoreAllMocks();
+    expect(await record()).toBe(100);
   });
 });

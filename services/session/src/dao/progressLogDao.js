@@ -22,3 +22,22 @@ export async function raiseMaxWeight(userId, exerciseId, weightKg, at, sessionId
   );
   return result.modifiedCount === 1;
 }
+
+// Taking back the records of a discarded workout (Technical Design §8.4). Both changes work only
+// while the record still comes from that workout, so a newer record is never lost.
+
+export function listFromSession(userId, sessionId) {
+  return ProgressLog.find({ userId, maxWeightSessionId: sessionId }).lean();
+}
+
+export function replaceRecord(userId, exerciseId, sessionId, best) {
+  const { maxWeightKg, maxWeightAt, maxWeightSessionId } = best;
+  return ProgressLog.updateOne(
+    { userId, exerciseId, maxWeightSessionId: sessionId },
+    { $set: { maxWeightKg, maxWeightAt, maxWeightSessionId } },
+  );
+}
+
+export function removeRecord(userId, exerciseId, sessionId) {
+  return ProgressLog.deleteOne({ userId, exerciseId, maxWeightSessionId: sessionId });
+}
