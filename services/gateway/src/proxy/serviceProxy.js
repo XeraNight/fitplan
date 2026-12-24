@@ -1,10 +1,11 @@
 import { createProxyMiddleware } from "http-proxy-middleware";
 
-// Routing table (Technical Design §5.2). It grows each sprint:
-// Sprint 2 adds the session service, Sprint 3 adds /analytics and the audit service (/audit).
+// Routing table (Technical Design §5.2). The audit service also has POST /events, but only our
+// own services may call it, so it is not in the table and a browser can never reach it.
 export const ROUTES = [
   { service: "routine", prefixes: ["/exercises", "/routines"] },
   { service: "session", prefixes: ["/sessions", "/progress"] },
+  { service: "audit", prefixes: ["/audit"] },
 ];
 
 // A service that has to start first answers within seconds; after 30 s the gateway gives up (503).
