@@ -50,8 +50,25 @@ describe("Proxy to the routine service", () => {
   });
 
   it("paths that are not in the routing table -> 404", async () => {
-    await request(app).get("/api/audit").set("authorization", `Bearer ${token}`).expect(404);
     await request(app).get("/api/routinesX").set("authorization", `Bearer ${token}`).expect(404);
+    await request(app).get("/api/unknown").set("authorization", `Bearer ${token}`).expect(404);
+  });
+
+  it("/api/audit goes to the audit service; an event cannot be written from a browser", async () => {
+    const withAudit = createApp(
+      testConfig({ audit: `http://127.0.0.1:${fakeService.address().port}` }),
+    );
+    const call = (method, url) =>
+      request(withAudit)[method](url).set("authorization", `Bearer ${token}`);
+
+    received = undefined;
+    await call("get", "/api/audit?limit=5").expect(201);
+    expect(received.path).toBe("/audit");
+    expect(received.headers["x-user-id"]).toBe("google-123");
+
+    received = undefined;
+    await call("post", "/api/events").send({ eventType: "SET_LOGGED" }).expect(404);
+    expect(received).toBeUndefined();
   });
 
   it("session paths go to the session service once SESSION_URL is set, not before", async () => {

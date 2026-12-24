@@ -1,3 +1,4 @@
+import http from "node:http";
 import { describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import { unauthorized } from "@fitplan/shared";
@@ -32,6 +33,29 @@ describe("Auth API", () => {
       .set("authorization", `Bearer ${res.body.token}`)
       .expect(200);
     expect(me.body.user.id).toBe("google-123");
+  });
+
+  it("the sign-in is written to the audit log", async () => {
+    const event = await new Promise((resolve) => {
+      const fakeAudit = http.createServer(async (req, res) => {
+        const chunks = await req.toArray();
+        res.writeHead(201).end();
+        fakeAudit.close();
+        resolve({ user: req.headers["x-user-id"], ...JSON.parse(Buffer.concat(chunks)) });
+      });
+      fakeAudit.listen(0, () => {
+        const audit = `http://127.0.0.1:${fakeAudit.address().port}`;
+        request(createApp(testConfig({ audit })))
+          .post("/api/auth/google")
+          .send({ credential: "valid-google-token" })
+          .end(() => {});
+      });
+    });
+    expect(event).toMatchObject({
+      user: "google-123",
+      eventType: "USER_LOGGED_IN",
+      service: "gateway",
+    });
   });
 
   it("invalid Google credential -> 401", async () => {
