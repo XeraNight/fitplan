@@ -22,7 +22,3 @@ export async function raiseMaxWeight(userId, exerciseId, weightKg, at, sessionId
   );
   return result.modifiedCount === 1;
 }
-
-export function listByUser(userId) {
-  return ProgressLog.find({ userId }).sort({ exerciseName: 1 }).lean();
-}

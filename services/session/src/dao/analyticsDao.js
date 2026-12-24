@@ -28,3 +28,25 @@ export function exerciseSeries(userId, exerciseId, last) {
     { $project: { _id: 0, sessionId: "$_id", date: 1, topWeightKg: 1, tonnageKg: 1, isPR: 1 } },
   ]);
 }
+
+// The heaviest set of every exercise in the workouts that match the filter (the earliest one of
+// equal weights), sorted by name. The rows have the same fields as a ProgressLog.
+export function heaviestSets(filter) {
+  return WorkoutSession.aggregate([
+    { $match: filter },
+    { $unwind: "$sets" },
+    { $sort: { "sets.weightKg": -1, "sets.loggedAt": 1 } },
+    {
+      $group: {
+        _id: "$sets.exerciseId",
+        exerciseName: { $first: "$sets.exerciseName" },
+        maxWeightKg: { $first: "$sets.weightKg" },
+        maxWeightAt: { $first: "$sets.loggedAt" },
+        maxWeightSessionId: { $first: "$_id" },
+      },
+    },
+    { $sort: { exerciseName: 1 } },
+    { $set: { exerciseId: "$_id" } },
+    { $unset: "_id" },
+  ]);
+}

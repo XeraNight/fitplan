@@ -1,3 +1,4 @@
+import * as analyticsDao from "../dao/analyticsDao.js";
 import * as progressLogDao from "../dao/progressLogDao.js";
 
 // R-4 in one file (Technical Design §8.4): a set is a personal record when its weight is
@@ -25,6 +26,7 @@ export async function evaluateSet({ userId, exerciseId, exerciseName, sessionId,
   return { isPR };
 }
 
+// US3: the record of every trained exercise. Only finished workouts count here, like in the chart.
 export function listPRs(userId) {
-  return progressLogDao.listByUser(userId);
+  return analyticsDao.heaviestSets({ userId, status: "completed" });
 }

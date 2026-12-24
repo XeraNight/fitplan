@@ -77,3 +77,34 @@ describe("Analytics API (US3)", () => {
     }
   });
 });
+
+describe("Records overview (US3)", () => {
+  const records = async (user) =>
+    (await user.get("/progress/prs").expect(200)).body.map((r) => [r.exerciseName, r.maxWeightKg]);
+
+  it("one record per trained exercise, from finished workouts only, sorted by name", async () => {
+    // the running workout (200 kg) and the discarded one (300 kg) do not count
+    expect(await records(alex)).toEqual([
+      ["Barbell Bench Press", 105],
+      ["Overhead Press", 60],
+    ]);
+    expect(await records(tomas)).toEqual([["Barbell Bench Press", 60]]);
+  });
+
+  it("the date is the day the weight was lifted for the first time", async () => {
+    await WorkoutSession.insertMany([
+      workout("eva", "completed", 5, [{ ...set(bench, 70, 8), loggedAt: day(5) }]),
+      workout("eva", "completed", 12, [{ ...set(bench, 70, 8), loggedAt: day(12) }]),
+    ]);
+    const { body } = await asUser(app, "eva").get("/progress/prs").expect(200);
+    expect(body).toHaveLength(1);
+    expect(body[0]).toMatchObject({
+      exerciseId: bench.exerciseId,
+      maxWeightAt: day(5).toISOString(),
+    });
+  });
+
+  it("no finished workout -> an empty list", async () => {
+    expect(await records(asUser(app, "new-user"))).toEqual([]);
+  });
+});
