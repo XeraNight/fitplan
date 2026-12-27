@@ -56,7 +56,10 @@ export default function WorkoutPage() {
     try {
       await logSet(item.exerciseId, weightKg, reps);
     } catch (err) {
+      // the set was not saved: show it at its exercise, not hidden behind the Finish dialog
       setLogError({ exerciseId: item.exerciseId, err });
+      setOpenId(item.exerciseId);
+      setFinishing(false);
     }
   };
 
@@ -100,6 +103,7 @@ export default function WorkoutPage() {
       {finishing && (
         <FinishDialog
           session={session}
+          saving={pending.length > 0}
           onFinish={onFinish}
           onDiscard={onDiscard}
           onClose={() => setFinishing(false)}

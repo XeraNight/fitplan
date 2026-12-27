@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { ApiError } from "../api/ApiError.js";
 import * as sessionsApi from "../api/sessionsApi.js";
 import WorkoutPage from "./WorkoutPage.jsx";
 
@@ -77,6 +78,54 @@ describe("WorkoutPage (US2)", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "Finish and save" }));
     expect(await screen.findByText("Workout detail")).toBeInTheDocument();
     expect(sessionsApi.finishSession).toHaveBeenCalledWith("s1");
+  });
+
+  it("Finish waits for a set that is still being saved, so the last set is not lost", async () => {
+    sessionsApi.getActiveSession.mockResolvedValue(active());
+    sessionsApi.finishSession.mockResolvedValue({ _id: "s1", status: "completed" });
+    let answer;
+    sessionsApi.logSet.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    renderWorkout();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Log set 1" }));
+    await userEvent.click(screen.getByRole("button", { name: "Finish" }));
+    const dialog = screen.getByRole("dialog", { name: "Finish workout?" });
+    // the first set of the workout is on its way: it is not an empty workout, but not ready either
+    expect(within(dialog).queryByText(/No sets logged yet/)).not.toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Loading" })).toBeDisabled();
+
+    answer({
+      isPR: false,
+      set: { _id: "x1", exerciseId: "e1", setNumber: 1, weightKg: 100, reps: 8, isPR: false },
+    });
+    const save = await within(dialog).findByRole("button", { name: "Finish and save" });
+    expect(within(dialog).getByText("800 kg")).toBeInTheDocument();
+    expect(sessionsApi.finishSession).not.toHaveBeenCalled();
+    await userEvent.click(save);
+    expect(await screen.findByText("Workout detail")).toBeInTheDocument();
+  });
+
+  it("a set that was not saved closes the Finish dialog and shows the error at its exercise", async () => {
+    const press = { ...bench, exerciseId: "e2", exerciseName: "Overhead Press", targetSets: 1 };
+    sessionsApi.getActiveSession.mockResolvedValue({ ...active(), plan: [bench, press] });
+    let fail;
+    sessionsApi.logSet.mockReturnValue(new Promise((resolve, reject) => (fail = reject)));
+    renderWorkout();
+
+    await userEvent.click(await screen.findByRole("button", { name: /Overhead Press/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Log set 1" }));
+    await userEvent.click(screen.getByRole("button", { name: "Finish" }));
+    expect(screen.getByRole("dialog", { name: "Finish workout?" })).toBeInTheDocument();
+
+    fail(new ApiError(0, "NETWORK_ERROR"));
+    expect(await screen.findByText(/No connection to the server/)).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Overhead Press/ })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: "Log set 1" })).toBeInTheDocument();
+    expect(sessionsApi.finishSession).not.toHaveBeenCalled();
   });
 
   it("a workout without sets is not saved: the dialog offers only Keep training and Discard (D-12)", async () => {

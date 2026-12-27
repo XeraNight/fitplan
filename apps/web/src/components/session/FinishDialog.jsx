@@ -7,7 +7,8 @@ import styles from "./FinishDialog.module.css";
 
 // Summary before saving. Discard is possible, but asks once more and is shown in red.
 // A workout without sets cannot be saved (Technical Design §8.6): then only Keep training or Discard.
-export default function FinishDialog({ session, onFinish, onDiscard, onClose }) {
+// While a set is still being saved, Finish and save waits for it, so no set is lost (§8.7).
+export default function FinishDialog({ session, saving, onFinish, onDiscard, onClose }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
@@ -52,7 +53,7 @@ export default function FinishDialog({ session, onFinish, onDiscard, onClose }) 
     );
   }
 
-  if (sets.length === 0) {
+  if (sets.length === 0 && !saving) {
     return (
       <Modal
         title="Finish workout?"
@@ -82,7 +83,7 @@ export default function FinishDialog({ session, onFinish, onDiscard, onClose }) 
       onClose={onClose}
       footer={
         <>
-          <Button full loading={busy} onClick={() => run(onFinish)}>
+          <Button full loading={busy || saving} onClick={() => run(onFinish)}>
             Finish and save
           </Button>
           <Button variant="secondary" full onClick={onClose}>
