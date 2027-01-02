@@ -32,6 +32,7 @@
   display: grid;
   place-items: center;
   margin-top: var(--space-5);
+  color-scheme: light; /* same as inside Google's button, otherwise the browser puts a white box behind it */
 }
 
 .wake {
